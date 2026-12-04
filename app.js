@@ -10,7 +10,7 @@
 
   // 界面版本号：手机上用它确认是不是拿到了最新代码
   // ⚠ 每次大改都要升！2026-10-11：上一轮忘了升，用户在手机上分不清新旧（显示的还是 10-10-9）
-  var APP_VERSION = '2026-11-22-1';
+  var APP_VERSION = '2026-12-04-1';
 
   /* 分类颜色跟着主题走：
      宣纸用传统矿物色（赭石/花青/藤黄/胭脂/松绿/黛…），和纸感统一；
@@ -544,6 +544,14 @@
       var i = n.lastIndexOf('/');
       var parent = i > 0 ? map[n.slice(0, i)] : null;
       if (parent) parent.children.push(node); else roots.push(node);
+    });
+    // 「未分类」放该层最后：它是兜底容器，不该夹在 Transformer、Mamba 中间
+    Object.keys(map).forEach(function (n) {
+      map[n].children.sort(function (a, b) {
+        var an = /\/未分类$/.test(a.name) ? 1 : 0;
+        var bn = /\/未分类$/.test(b.name) ? 1 : 0;
+        return an - bn;
+      });
     });
     // 总数含子类：父类上显示 7 + 13 = 20，比只显示 7 更符合"包含"的直觉
     var sum = function (n) {
