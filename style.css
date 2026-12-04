@@ -899,16 +899,28 @@ input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 
 .side-scroll{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-bottom:4px}
 .side-label{font-size:11px;font-weight:600;letter-spacing:1.2px;color:var(--ink-3);padding:8px 10px 4px}
-.cat-list{display:flex;flex-direction:column;gap:2px}
+.cat-list{display:flex;flex-direction:column;gap:2px;--cat-pad:7px;--cat-indent:20px}
 
 .cat-item{
   display:flex;align-items:center;gap:8px;width:100%;
   /* 子类靠 --d 缩进，父类不缩进 */
-  padding:10px 11px 10px calc(7px + var(--d, 0) * 15px);border-radius:var(--r-sm);
+  padding:10px 11px 10px calc(var(--cat-pad) + var(--d, 0) * var(--cat-indent));border-radius:var(--r-sm);
   color:var(--ink-2);font-size:14.5px;text-align:left;
   transition:background .16s var(--ease), color .16s var(--ease), transform .16s var(--ease);
   position:relative;
 }
+/* 子类：字号小一号、圆点小一圈，配合缩进一眼能看出从属关系 */
+/* 子类左侧的竖向引导线：从父类三角位置一路连下来，便于一眼看出层级 */
+.cat-item[data-depth="1"]::after{
+  content:"";position:absolute;pointer-events:none;
+  left:calc(var(--cat-pad) + 11px);top:-2px;bottom:-2px;width:1.5px;
+  background:color-mix(in srgb,var(--ink-3) 17%,transparent);
+  border-radius:2px;
+}
+.cat-item[data-depth="1"]{font-size:13.6px}
+.cat-item[data-depth="1"] .cat-dot{width:7px;height:7px;box-shadow:none}
+.cat-item[data-depth="1"] .cat-count{font-size:11px;padding:1px 7px}
+
 /* 树形的折叠三角 */
 .cat-caret{
   width:15px;height:15px;flex:0 0 15px;display:grid;place-items:center;
@@ -1698,7 +1710,8 @@ mark.hit{background:color-mix(in srgb,var(--amber) 30%,transparent);color:inheri
   .brand-mark{width:34px;height:34px;border-radius:11px;font-size:16px}
   .brand-text b{font-size:15.5px}
   .new-card-btn{height:42px;font-size:14.5px}
-  .cat-item{padding:10px 9px;font-size:14px}
+  .cat-list{--cat-pad:2px;--cat-indent:18px}
+  .cat-item{padding:10px 9px 10px calc(var(--cat-pad) + var(--d, 0) * var(--cat-indent));font-size:14px}
   .side-foot-btn{padding:10px 9px}
   .topbar{padding:14px 16px 8px;gap:10px}
   .topbar-title{max-width:20%}
@@ -1773,7 +1786,8 @@ mark.hit{background:color-mix(in srgb,var(--amber) 30%,transparent);color:inheri
   .new-card-btn{height:52px;font-size:16px;gap:8px}
   .new-card-btn svg{width:20px;height:20px}
   .side-label{font-size:12px;padding:10px 12px 6px}
-  .cat-item{padding:14px 13px;font-size:15.5px;min-height:54px;gap:11px}
+  .cat-list{--cat-pad:3px;--cat-indent:24px}
+  .cat-item{padding:14px 13px 14px calc(var(--cat-pad) + var(--d, 0) * var(--cat-indent));font-size:15.5px;min-height:54px;gap:11px}
   .cat-count{font-size:12.5px;padding:3px 9px}
   .cat-more{opacity:1;width:38px;height:38px}
   .cat-more svg{width:17px;height:17px}
@@ -1888,7 +1902,8 @@ mark.hit{background:color-mix(in srgb,var(--amber) 30%,transparent);color:inheri
     opacity:0;pointer-events:none;transition:opacity .3s var(--ease);
   }
   body.side-open .side-backdrop{opacity:1;pointer-events:auto}
-  .cat-item{padding:12px;font-size:15px}
+  .cat-list{--cat-pad:3px;--cat-indent:22px}
+  .cat-item{padding:12px 12px 12px calc(var(--cat-pad) + var(--d, 0) * var(--cat-indent));font-size:15px}
   .cat-item:hover{background:transparent}
   .cat-item.on:hover{background:linear-gradient(90deg,var(--accent-soft),color-mix(in srgb,var(--accent) 4%,transparent))}
   .cat-more{opacity:1;width:36px;height:36px}
