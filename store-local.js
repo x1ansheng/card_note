@@ -282,9 +282,22 @@
           var i = n.lastIndexOf('/');
           if (i > 0) { var p = n.slice(0, i); if (!(p in byCat)) byCat[p] = 0; }
         });
+        // 排序按「含子类总数」：父类自己的卡搬进「未分类」后会变 0 张，
+        // 按 own count 排会沉到最底，看着像个没内容的小类别。
+        var totals = {};
+        Object.keys(byCat).forEach(function (n) { totals[n] = (totals[n] || 0) + byCat[n]; });
+        Object.keys(byCat).forEach(function (n) {
+          var i = n.lastIndexOf('/');
+          if (i > 0) {
+            var p = n.slice(0, i);
+            totals[p] = (totals[p] || 0) + byCat[n];
+          }
+        });
         var categories = Object.keys(byCat).map(function (k) {
           return { name: k, count: byCat[k], depth: k.indexOf('/') > 0 ? 2 : 1 };
-        }).sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name, 'zh'); });
+        }).sort(function (a, b) {
+          return (totals[b.name] || 0) - (totals[a.name] || 0) || a.name.localeCompare(b.name, 'zh');
+        });
         var list = cards.map(function (c) { return metaOf(c, true); });
         list.sort(function (a, b) { return (a.updated || '') < (b.updated || '') ? 1 : -1; });
         return { cards: list, categories: categories, updatedAt: nowStr(), mode: 'local' };
