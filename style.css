@@ -1432,10 +1432,38 @@ body.reordering .cat-item.dragging{
 }
 
 /* ---------------- 图片查看 ---------------- */
-.lightbox{position:fixed;inset:0;z-index:120;background:rgba(10,18,24,.88);display:grid;place-items:center;
-  padding:40px;cursor:zoom-out;animation:fade .2s var(--ease) both}
+.lightbox{position:fixed;inset:0;z-index:120;background:rgba(10,18,24,.96);display:grid;place-items:center;
+  padding:clamp(14px,3.5vw,40px);cursor:zoom-out;animation:fade .2s var(--ease) both;
+  touch-action:none;overscroll-behavior:contain}
 .lightbox[hidden]{display:none}
-.lightbox img{max-width:100%;max-height:100%;border-radius:var(--r-md);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.lightbox img{max-width:100%;max-height:100%;border-radius:var(--r-md);box-shadow:0 30px 80px rgba(0,0,0,.5);
+  transform-origin:center center;will-change:transform;touch-action:none;cursor:zoom-in}
+.lightbox img:active{cursor:grabbing}
+
+/* 关闭按钮：手机上点背景不好点，右上角给一颗 */
+.lb-close{
+  position:absolute;z-index:2;
+  top:calc(12px + var(--sat,0px));right:calc(12px + var(--sar,0px));
+  width:40px;height:40px;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.14);color:#fff;
+  border:1px solid rgba(255,255,255,.24);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  transition:background .18s;
+}
+.lb-close:hover{background:rgba(255,255,255,.26)}
+.lb-close svg{width:18px;height:18px}
+
+/* 缩放提示，2.2 秒后淡出 */
+.lb-hint{
+  position:absolute;left:50%;bottom:calc(20px + var(--sab,0px));
+  transform:translateX(-50%);z-index:2;
+  padding:7px 15px;border-radius:20px;
+  background:rgba(0,0,0,.42);color:rgba(255,255,255,.92);
+  font-size:12.5px;white-space:nowrap;pointer-events:none;
+  transition:opacity .45s var(--ease);
+}
+.lb-hint.fade{opacity:0}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 
 /* ---------------- 编辑弹窗 ---------------- */
