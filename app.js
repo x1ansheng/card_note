@@ -10,7 +10,7 @@
 
   // 界面版本号：手机上用它确认是不是拿到了最新代码
   // ⚠ 每次大改都要升！2026-10-11：上一轮忘了升，用户在手机上分不清新旧（显示的还是 10-10-9）
-  var APP_VERSION = '2026-12-04-1';
+  var APP_VERSION = '2026-12-06-1';
 
   /* 分类颜色跟着主题走：
      宣纸用传统矿物色（赭石/花青/藤黄/胭脂/松绿/黛…），和纸感统一；
@@ -2149,11 +2149,149 @@
     resolveLocalImages(pane);
   }
 
-  /* ---------------- 图片灯箱 ---------------- */
+  /* ---------------- 图片灯箱 ----------------
+     图片本来只用 max-width/height 铺满屏幕，手机上放大不了（正文里的小图根本看不清）。
+     这里补上：双指捏合缩放、放大后单指拖动、双击放大/还原、桌面滚轮缩放。 */
+  var lbG = { s: 1, tx: 0, ty: 0, d0: 0, s0: 1, x0: 0, y0: 0, drag: false, moved: false };
+
+  function lbDist(t) {
+    var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy) || 1;
+  }
+  function lbApply() {
+    var img = $('#lightboxImg');
+    if (!img) return;
+    img.style.transform = 'translate(' + lbG.tx + 'px,' + lbG.ty + 'px) scale(' + lbG.s + ')';
+  }
+  /** 放大后限制拖动范围，别把图拖到屏幕外找不着 */
+  function lbClamp() {
+    var img = $('#lightboxImg');
+    if (!img) return;
+    var w = img.offsetWidth * lbG.s, h = img.offsetHeight * lbG.s;
+    var mx = Math.max(0, (w - img.offsetWidth) / 2);
+    var my = Math.max(0, (h - img.offsetHeight) / 2);
+    lbG.tx = Math.min(mx, Math.max(-mx, lbG.tx));
+    lbG.ty = Math.min(my, Math.max(-my, lbG.ty));
+  }
+  function lbReset() {
+    lbG.s = 1; lbG.tx = 0; lbG.ty = 0; lbG.d0 = 0; lbG.s0 = 1;
+    lbG.drag = false; lbG.moved = false;
+    var img = $('#lightboxImg');
+    if (img) img.style.transform = '';
+  }
   function openLightbox(src) {
     var lb = $('#lightbox');
+    lbReset();
     $('#lightboxImg').src = src;
     lb.hidden = false;
+    var hint = $('#lbHint');
+    if (hint) {
+      hint.classList.remove('fade');
+      clearTimeout(hint._t);
+      hint._t = setTimeout(function () { hint.classList.add('fade'); }, 2200);
+    }
+  }
+  function closeLightbox() {
+    var lb = $('#lightbox');
+    lb.hidden = true;
+    $('#lightboxImg').src = '';
+    lbReset();
+  }
+  function lbZoomTo(s) {
+    lbG.s = Math.min(6, Math.max(1, s));
+    if (lbG.s <= 1.02) { lbG.s = 1; lbG.tx = 0; lbG.ty = 0; }
+    lbClamp();
+    lbApply();
+  }
+
+  function bindLightboxGestures() {
+    var lb = $('#lightbox');
+    if (!lb) return;
+
+    var closeBtn = $('#lbClose');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeLightbox();
+      });
+    }
+
+    lb.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) {
+        lbG.d0 = lbDist(e.touches);
+        lbG.s0 = lbG.s;
+        lbG.drag = false;
+      } else if (e.touches.length === 1) {
+        lbG.moved = false;
+        if (lbG.s > 1.02) {
+          lbG.drag = true;
+          lbG.x0 = e.touches[0].clientX - lbG.tx;
+          lbG.y0 = e.touches[0].clientY - lbG.ty;
+        }
+      }
+    }, { passive: true });
+
+    lb.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2 && lbG.d0) {
+        e.preventDefault();
+        lbZoomTo(lbG.s0 * (lbDist(e.touches) / lbG.d0));
+        lbG.moved = true;
+      } else if (lbG.drag && e.touches.length === 1) {
+        e.preventDefault();
+        lbG.tx = e.touches[0].clientX - lbG.x0;
+        lbG.ty = e.touches[0].clientY - lbG.y0;
+        lbG.moved = true;
+        lbClamp();
+        lbApply();
+      }
+    }, { passive: false });
+
+    lb.addEventListener('touchend', function (e) {
+      if (e.touches.length === 0) lbG.drag = false;
+    }, { passive: true });
+
+    // 双击放大 / 还原（两次 tap 间隔 300ms 内）
+    var lastTap = 0;
+    lb.addEventListener('touchend', function (e) {
+      if (e.touches.length) return;
+      var now = Date.now();
+      if (now - lastTap < 300 && !lbG.moved) {
+        if (lbG.s > 1.2) { lbReset(); lbApply(); }
+        else { lbG.s = 2.4; lbG.tx = 0; lbG.ty = 0; lbClamp(); lbApply(); }
+        e.preventDefault();
+      }
+      lastTap = now;
+    }, { passive: false });
+
+    // 桌面滚轮缩放
+    lb.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      lbZoomTo(lbG.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+    }, { passive: false });
+
+    // 桌面拖动（放大后按住移动）
+    var mdrag = false, mx0 = 0, my0 = 0;
+    lb.addEventListener('mousedown', function (e) {
+      if (lbG.s <= 1.02 || e.target !== $('#lightboxImg')) return;
+      mdrag = true;
+      mx0 = e.clientX - lbG.tx;
+      my0 = e.clientY - lbG.ty;
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!mdrag) return;
+      lbG.tx = e.clientX - mx0;
+      lbG.ty = e.clientY - my0;
+      lbClamp();
+      lbApply();
+    });
+    window.addEventListener('mouseup', function () { mdrag = false; });
+
+    // 只有点背景才关闭：点图片本身、或者刚拖动完，都不关
+    lb.addEventListener('click', function (e) {
+      if (e.target === lb && !lbG.moved) closeLightbox();
+      lbG.moved = false;
+    });
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -2335,7 +2473,7 @@
       var a = e.target.closest('a');
       if (a && /^https?:/i.test(a.getAttribute('href') || '')) { a.target = '_blank'; a.rel = 'noreferrer'; }
     });
-    $('#lightbox').addEventListener('click', function () { this.hidden = true; this.querySelector('img').src = ''; });
+    bindLightboxGestures();
 
     // —— 批注：选中文字浮出工具条，点已有标记可改色 / 加备注 / 取消 ——
     var rbody = $('#readerBody');
@@ -2486,7 +2624,7 @@
       var inField = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ''));
 
       if (e.key === 'Escape') {
-        if (!$('#lightbox').hidden) { $('#lightbox').hidden = true; return; }
+        if (!$('#lightbox').hidden) { closeLightbox(); return; }
         if (!$('#settings').hidden) { closeSettings(); return; }
         if (!$('#picker').hidden) { closePicker(null); return; }
         if (ed.open) { closeEditor(); return; }
