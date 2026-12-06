@@ -197,7 +197,11 @@
 </div>
 
 <!-- ============ 图片查看 ============ -->
-<div class="lightbox" id="lightbox" hidden><img id="lightboxImg" alt=""></div>
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lightboxImg" alt="">
+  <button class="lb-close" id="lbClose" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+  <div class="lb-hint" id="lbHint">双指缩放 · 双击放大</div>
+</div>
 
 <!-- ============ 编辑弹窗 ============ -->
 <div class="modal" id="modal" hidden>
