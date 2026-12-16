@@ -90,7 +90,10 @@
             title = uniqueTitle(cards.filter(function (x) { return x.cat === nc && x.id !== c.id; }), nc, c.title);
           }
           var next = Object.assign({}, c, { cat: nc, title: title, id: idOf(nc, title) });
-          return put1('cards', next).then(function () { return del1('cards', c.id); });
+          return clearTombstone(next.id)
+            .then(function () { return put1('cards', next); })
+            .then(function () { return del1('cards', c.id); })
+            .then(function () { return buryTombstones([c.id]); });
         });
       });
       return chain;
@@ -241,6 +244,16 @@
     });
   }
 
+  /** 给挪走的旧路径记墓碑：同步时才知道「这些是改名/移走了」，不然云端旧文件会被当成新增拉回来，变成复制一份 */
+  function buryTombstones(ids) {
+    if (!ids || !ids.length) return Promise.resolve();
+    return get1('meta', 'tombstones').then(function (t) {
+      t = t || {};
+      ids.forEach(function (id) { t[id] = nowStr(); });
+      return put1('meta', t, 'tombstones');
+    });
+  }
+
   function metaOf(c, withSum) {
     var o = {
       id: c.id, cat: c.cat, title: c.title, tags: c.tags || [],
@@ -352,7 +365,10 @@
             content: b.content == null ? old.content : String(b.content).trim() + '\n'
           };
           var chain = put1('cards', next);
-          if (next.id !== old.id) chain = chain.then(function () { return del1('cards', old.id); });
+          if (next.id !== old.id) {
+            chain = chain.then(function () { return del1('cards', old.id); })
+              .then(function () { return buryTombstones([old.id]); });
+          }
           return chain.then(function () {
             return clearTombstone(next.id).then(function () {
               return { card: Object.assign({}, metaOf(next, false), { content: next.content }) };
@@ -416,7 +432,8 @@
         var pre = name + '/';
         var hit = cards.filter(function (c) { return c.cat === name || c.cat.indexOf(pre) === 0; });
         return Promise.all(hit.map(function (c) { return del1('cards', c.id); }))
-          .then(function () { return { ok: true }; });
+          .then(function () { return buryTombstones(hit.map(function (c) { return c.id; })); })
+          .then(function () { return { ok: true } });
       });
     },
 
@@ -509,6 +526,7 @@
           });
           var op = mode === 'move'
             ? put1('cards', next).then(function () { return del1('cards', c.id); })
+              .then(function () { return buryTombstones([c.id]); })
             : put1('cards', next);
           return op.then(function () { done.push(metaOf(next, false)); });
         }).catch(function (e) { failed.push({ id: id, error: e.message }); });
